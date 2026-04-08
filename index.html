@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Compare</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #d4d0c8; font-family: Tahoma, Arial, sans-serif; font-size: 14px; color: #000; height: 100vh; overflow: hidden; }
+    .raised { border-top: 2px solid #fff; border-left: 2px solid #fff; border-right: 2px solid #808080; border-bottom: 2px solid #808080; }
+    .sunken { border-top: 2px solid #808080; border-left: 2px solid #808080; border-right: 2px solid #fff; border-bottom: 2px solid #fff; }
+    .sunken-1px { border-top: 1px solid #808080; border-left: 1px solid #808080; border-right: 1px solid #fff; border-bottom: 1px solid #fff; }
+    .app { display: flex; flex-direction: column; height: 100vh; }
+    .topbar { height: 34px; display: flex; align-items: center; padding: 0 10px; background: #d4d0c8; border-bottom: 1px solid #808080; font-weight: 700; }
+    .tabs { display: flex; gap: 2px; padding: 6px 6px 0; background: #d4d0c8; border-bottom: 1px solid #808080; }
+    .tab-btn { min-width: 88px; padding: 7px 12px; background: #d4d0c8; cursor: pointer; text-align: center; border-top: 2px solid #fff; border-left: 2px solid #fff; border-right: 2px solid #808080; border-bottom: 2px solid #808080; }
+    .tab-btn.active { border-bottom-color: #d4d0c8; position: relative; top: 1px; font-weight: 700; }
+    .content { flex: 1; padding: 10px; overflow: auto; }
+    .page { display: none; height: 100%; }
+    .page.active { display: block; }
+    .form-panel { height: 100%; background: #d4d0c8; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .title-row { display: flex; justify-content: center; align-items: flex-start; gap: 12px; }
+    .page-title { font-size: 18px; font-weight: 700; margin: 0; text-align: center; }
+    .page-note { margin-top: 4px; color: #333; text-align: center; }
+    .label { font-weight: 700; margin-bottom: 4px; text-align: center; }
+    .btn-square { width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: #d4d0c8; cursor: pointer; font: inherit; border-top: 2px solid #fff; border-left: 2px solid #fff; border-right: 2px solid #808080; border-bottom: 2px solid #808080; }
+    .btn-square:active { border-top: 2px solid #808080; border-left: 2px solid #808080; border-right: 2px solid #fff; border-bottom: 2px solid #fff; }
+    .btn-square svg { width: 16px; height: 16px; fill: none; stroke: #000; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .center-wrap { width: 100%; display: flex; justify-content: center; }
+    .question-wrap { width: 50%; min-width: 320px; }
+    .output-wrap { width: 50%; min-width: 320px; height: 70%; min-height: 260px; }
+    .sunken-wrap { background: #fff; padding: 0; position: relative; }
+    textarea.sunken-field { width: 100%; height: 20vh; min-height: 120px; border: 0; outline: none; resize: vertical; padding: 10px 48px 10px 10px; background: #fff; font: inherit; color: #000; }
+    .response-box { width: 100%; height: 100%; padding: 48px 10px 10px; overflow: auto; white-space: pre-wrap; line-height: 1.35; background: #fff; }
+    .field-actions { position: absolute; top: 6px; right: 6px; display: flex; gap: 6px; z-index: 2; }
+    .status-list { display: flex; flex-direction: column; gap: 6px; max-width: 420px; margin: 0 auto; }
+    .status-item { padding: 7px 10px; background: #cfcfcf; color: #555; text-align: center; border-top: 1px solid #fff; border-left: 1px solid #fff; border-right: 1px solid #808080; border-bottom: 1px solid #808080; }
+    .two-col { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    .keys-stack { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 10px; margin: 40px auto 0; }
+    .leader-box.setting-box { width: 100%; max-width: 130px; margin: 24px auto 20px; }
+    .setting-box { padding: 10px; background: #ece9d8; width: 100%; max-width: 520px; border-top: 2px solid #fff; border-left: 2px solid #fff; border-right: 2px solid #808080; border-bottom: 2px solid #808080; }
+    .size-box { padding: 14px 16px; background: #ece9d8; width: 100%; max-width: 520px; margin: 0 auto; border-top: 2px solid #fff; border-left: 2px solid #fff; border-right: 2px solid #808080; border-bottom: 2px solid #808080; }
+    .size-settings-grid { display: grid; grid-template-columns: auto 44px auto 44px; gap: 8px 16px; align-items: center; justify-content: center; margin: 10px auto 0; width: fit-content; }
+    .input { width: 100%; margin-top: 6px; padding: 7px 8px; background: #fff; outline: none; font: inherit; border-top: 2px solid #808080; border-left: 2px solid #808080; border-right: 2px solid #fff; border-bottom: 2px solid #fff; }
+    .input-mini { width: 36px; height: 30px; margin-top: 0; padding: 4px; text-align: center; }
+    .inline-label { text-align: left; font-weight: 400; white-space: nowrap; }
+    .default-btn-wrap { text-align: center; margin-top: 10px; }
+    #copyToast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #000; color: #fff; padding: 5px 14px; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .3s; }
+    #copyToast.show { opacity: 1; }
+    @media (max-width: 900px) {
+      .tab-btn { min-width: auto; padding-left: 10px; padding-right: 10px; }
+      .question-wrap, .output-wrap { width: 90%; }
+      .size-settings-grid { grid-template-columns: auto 44px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">AI Compare</div>
+  <div class="tabs">
+    <div class="tab-btn active" onclick="openPage('main',this)">Main</div>
+    <div class="tab-btn" onclick="openPage('ask',this)">Ask</div>
+    <div class="tab-btn" onclick="openPage('gpt',this)">GPT</div>
+    <div class="tab-btn" onclick="openPage('claude',this)">Claude</div>
+    <div class="tab-btn" onclick="openPage('deepseek',this)">DeepSeek</div>
+    <div class="tab-btn" onclick="openPage('settings',this)">Settings</div>
+  </div>
+  <div class="content">
+    <section id="main" class="page active"><div class="form-panel raised"><div class="title-row"><div><div class="page-title">Main</div><div class="page-note">Главная страница</div></div></div><div class="label">Обзор</div><div class="center-wrap"><div class="sunken-wrap sunken output-wrap"><div class="response-box">Здесь потом можно показать общую сводку, последние запросы или итог от лид-модели.</div></div></div></div></section>
+    <section id="ask" class="page">
+      <div class="form-panel raised">
+        <div class="title-row"><div><div class="page-title">Ask</div><div class="page-note">Ввод запроса</div></div></div>
+        <div class="label">Запрос</div>
+        <div class="center-wrap"><div id="questionWrap" class="question-wrap"><div class="sunken-wrap sunken"><div class="field-actions"><button class="btn-square" id="sendBtn" title="Отправить"><svg viewBox="0 0 24 24"><path d="M12 19V6"/><path d="M7 11l5-5 5 5"/></svg></button></div><textarea id="queryTextarea" class="sunken-field" placeholder="Введите запрос..."></textarea></div></div></div>
+        <div class="label">Статус</div>
+        <div class="status-list" id="statusList">
+          <div class="status-item" data-model="gpt">GPT: ожидание</div>
+          <div class="status-item" data-model="claude">CLAUDE: ожидание</div>
+          <div class="status-item" data-model="deepseek">DEEPSEEK: ожидание</div>
+        </div>
+      </div>
+    </section>
+    <div id="modelPages"></div>
+    <section id="settings" class="page">
+      <div class="form-panel raised">
+        <div class="title-row"><div><div class="page-title">Settings</div><div class="page-note">Настройки</div></div></div>
+        <div class="two-col">
+          <div class="leader-box setting-box"><div class="label">Leader model:</div><select id="leaderModel" class="input"><option>GPT</option><option>Claude</option><option>DeepSeek</option></select></div>
+          <div class="keys-stack">
+            <div class="setting-box"><div class="label">OpenAI API key:</div><input id="keyGpt" class="input" type="password" placeholder="sk-..."></div>
+            <div class="setting-box"><div class="label">Claude API key:</div><input id="keyClaude" class="input" type="password" placeholder="..."></div>
+            <div class="setting-box"><div class="label">DeepSeek API key:</div><input id="keyDeepseek" class="input" type="password" placeholder="..."></div>
+          </div>
+          <div class="size-box">
+            <div class="size-settings-grid">
+              <div class="inline-label">Ширина поля вывода (%):</div><input id="outputWidth" class="input input-mini size-input" type="text" inputmode="numeric" value="50">
+              <div class="inline-label">Высота поля вывода (%):</div><input id="outputHeight" class="input input-mini size-input" type="text" inputmode="numeric" value="70">
+              <div class="inline-label">Ширина поля ввода (%):</div><input id="inputWidth" class="input input-mini size-input" type="text" inputmode="numeric" value="50">
+              <div class="inline-label">Высота поля ввода (%):</div><input id="inputHeight" class="input input-mini size-input" type="text" inputmode="numeric" value="20">
+            </div>
+            <div class="default-btn-wrap"><button class="btn-square" onclick="resetDefaults()" title="По умолчанию">⟳</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<div id="copyToast">Скопировано</div>
+<script>
+  const MODELS = [
+    { id: 'gpt', label: 'GPT', note: 'Ответ модели GPT' },
+    { id: 'claude', label: 'Claude', note: 'Ответ модели Claude' },
+    { id: 'deepseek', label: 'DeepSeek', note: 'Ответ модели DeepSeek' },
+  ];
+  const COPY_ICON = `<svg viewBox="0 0 24 24"><rect x="9" y="9" width="10" height="10"/><rect x="5" y="5" width="10" height="10"/></svg>`;
+
+  document.getElementById('modelPages').innerHTML = MODELS.map(m => `
+    <section id="${m.id}" class="page">
+      <div class="form-panel raised"><div class="title-row"><div><div class="page-title">${m.label}</div><div class="page-note">${m.note}</div></div></div><div class="label">Вывод</div><div class="center-wrap"><div class="sunken-wrap sunken output-wrap model-output" id="output-${m.id}"><div class="field-actions"><button class="btn-square" title="Копировать" onclick="copyOutput('${m.id}')">${COPY_ICON}</button></div><div class="response-box" id="response-${m.id}">Пока пусто</div></div></div></div>
+    </section>`).join('');
+
+  function openPage(pageId, btn) { document.querySelectorAll('.page').forEach(p => p.classList.remove('active')); document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); document.getElementById(pageId).classList.add('active'); btn.classList.add('active'); }
+
+  const DEFAULTS = { outputWidth: 50, outputHeight: 70, inputWidth: 50, inputHeight: 20 };
+  const sizeIds = ['outputWidth', 'outputHeight', 'inputWidth', 'inputHeight'];
+
+  function clampValue(v) { const n = parseInt(v, 10); if (isNaN(n)) return ''; return String(Math.min(100, Math.max(0, n))); }
+
+  function applySizes() {
+    const ow = document.getElementById('outputWidth').value || DEFAULTS.outputWidth;
+    const oh = document.getElementById('outputHeight').value || DEFAULTS.outputHeight;
+    const iw = document.getElementById('inputWidth').value || DEFAULTS.inputWidth;
+    const ih = document.getElementById('inputHeight').value || DEFAULTS.inputHeight;
+    document.getElementById('questionWrap').style.width = iw + '%';
+    document.querySelector('textarea.sunken-field').style.height = ih + 'vh';
+    document.querySelectorAll('.model-output').forEach(el => { el.style.width = ow + '%'; el.style.height = oh + 'vh'; });
+    saveSettings();
+  }
+
+  function resetDefaults() { sizeIds.forEach(id => document.getElementById(id).value = DEFAULTS[id]); applySizes(); }
+
+  let toastTimer;
+  function copyOutput(modelId) {
+    const text = document.getElementById('response-' + modelId).textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const toast = document.getElementById('copyToast');
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+    });
+  }
+
+  async function sendQuery() {
+    const query = document.getElementById('queryTextarea').value.trim();
+    if (!query) return;
+
+    MODELS.forEach(m => setStatus(m.id, 'загрузка...'));
+
+    try {
+      const response = await fetch('/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query,
+          apiKeys: {
+            gpt: document.getElementById('keyGpt').value.trim(),
+            claude: document.getElementById('keyClaude').value.trim(),
+            deepseek: document.getElementById('keyDeepseek').value.trim(),
+          }
+        })
+      });
+
+      const data = await response.json();
+
+      MODELS.forEach(m => {
+        const item = data[m.id] || { ok: false, text: 'Нет ответа' };
+        document.getElementById('response-' + m.id).textContent = item.text || '';
+        setStatus(m.id, item.ok ? 'готово' : 'ошибка');
+      });
+    } catch (e) {
+      MODELS.forEach(m => {
+        document.getElementById('response-' + m.id).textContent = String(e);
+        setStatus(m.id, 'ошибка');
+      });
+    }
+  }
+
+  function setStatus(modelId, text) {
+    const el = document.querySelector(`.status-item[data-model="${modelId}"]`);
+    if (!el) return;
+    el.className = 'status-item';
+    el.textContent = modelId.toUpperCase() + ': ' + text;
+  }
+
+  function saveSettings() {
+    const data = {};
+    sizeIds.forEach(id => data[id] = document.getElementById(id).value);
+    data.leader = document.getElementById('leaderModel').value;
+    localStorage.setItem('aicompare', JSON.stringify(data));
+  }
+
+  function loadSettings() {
+    try {
+      const data = JSON.parse(localStorage.getItem('aicompare') || '{}');
+      sizeIds.forEach(id => { if (data[id] !== undefined) document.getElementById(id).value = data[id]; });
+      if (data.leader) document.getElementById('leaderModel').value = data.leader;
+    } catch {}
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadSettings();
+    applySizes();
+
+    document.querySelectorAll('.size-input').forEach(input => {
+      input.addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); });
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { this.value = clampValue(this.value); applySizes(); this.blur(); } });
+      input.addEventListener('blur', function () { this.value = clampValue(this.value); applySizes(); });
+    });
+
+    document.getElementById('sendBtn').addEventListener('click', sendQuery);
+    document.getElementById('leaderModel').addEventListener('change', saveSettings);
+  });
+</script>
+</body>
+</html>
